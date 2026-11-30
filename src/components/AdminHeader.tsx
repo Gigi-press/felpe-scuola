@@ -9,9 +9,10 @@ interface AdminHeaderProps {
   orders: Order[];
   handleAdminLogout: () => void;
   adminStats: AdminStats;
+  isFullAdmin: boolean;
 }
 
-export default function AdminHeader({ activeAdminTab, setActiveAdminTab, orders, handleAdminLogout, adminStats }: AdminHeaderProps) {
+export default function AdminHeader({ activeAdminTab, setActiveAdminTab, orders, handleAdminLogout, adminStats, isFullAdmin }: AdminHeaderProps) {
   return (
     <div className="bg-blue-950 text-white rounded-2xl p-4 sm:p-6 shadow-xl mb-6 sm:mb-8 border border-blue-900">
       <div className="flex flex-col md:flex-row md:items-center justify-between pb-6 border-b border-blue-900 gap-4">
@@ -48,7 +49,7 @@ export default function AdminHeader({ activeAdminTab, setActiveAdminTab, orders,
             <button
               onClick={() => setActiveAdminTab('orders')}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
-                activeAdminTab === 'orders'
+                activeAdminTab === 'orders' || !isFullAdmin
                   ? 'bg-orange-500 text-blue-950 shadow-md'
                   : 'text-blue-200 hover:text-white'
               }`}
@@ -56,28 +57,32 @@ export default function AdminHeader({ activeAdminTab, setActiveAdminTab, orders,
               <Package className="w-4 h-4" />
               Ordini ({orders.length})
             </button>
-            <button
-              onClick={() => setActiveAdminTab('inventory')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
-                activeAdminTab === 'inventory'
-                  ? 'bg-orange-500 text-blue-950 shadow-md'
-                  : 'text-blue-200 hover:text-white'
-              }`}
-            >
-              <SlidersHorizontal className="w-4 h-4" />
-              Scorte
-            </button>
-            <button
-              onClick={() => setActiveAdminTab('catalog')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
-                activeAdminTab === 'catalog'
-                  ? 'bg-orange-500 text-blue-950 shadow-md'
-                  : 'text-blue-200 hover:text-white'
-              }`}
-            >
-              <LayoutGrid className="w-4 h-4" />
-              Catalogo
-            </button>
+            {isFullAdmin && (
+              <>
+                <button
+                  onClick={() => setActiveAdminTab('inventory')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
+                    activeAdminTab === 'inventory'
+                      ? 'bg-orange-500 text-blue-950 shadow-md'
+                      : 'text-blue-200 hover:text-white'
+                  }`}
+                >
+                  <SlidersHorizontal className="w-4 h-4" />
+                  Scorte
+                </button>
+                <button
+                  onClick={() => setActiveAdminTab('catalog')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
+                    activeAdminTab === 'catalog'
+                      ? 'bg-orange-500 text-blue-950 shadow-md'
+                      : 'text-blue-200 hover:text-white'
+                  }`}
+                >
+                  <LayoutGrid className="w-4 h-4" />
+                  Catalogo
+                </button>
+              </>
+            )}
           </div>
 
           <button

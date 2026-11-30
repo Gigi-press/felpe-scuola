@@ -35,6 +35,7 @@ export default function App() {
   // Autenticazione admin
   const {
     isAdminAuthenticated,
+    isFullAdmin,
     isAdminPasswordModalOpen,
     setIsAdminPasswordModalOpen,
     adminEmailInput,
@@ -52,7 +53,7 @@ export default function App() {
   } = useAdminAuth(setCurrentView);
 
   // Dati (prodotti e ordini sincronizzati con Firestore)
-  const { products, setProducts, allProducts, setAllProducts, orders, setOrders } = useFirestoreData(isAdminAuthenticated);
+  const { products, setProducts, allProducts, setAllProducts, orders, setOrders } = useFirestoreData(isAdminAuthenticated, isFullAdmin);
 
   // Catalogo (aggiungi / nascondi / elimina prodotti)
   const { addProduct, setProductActive, updateProductPrice, deleteProduct } = useCatalogAdmin(allProducts, setAllProducts, setProducts);
@@ -125,9 +126,10 @@ export default function App() {
               orders={orders}
               handleAdminLogout={handleAdminLogout}
               adminStats={adminStats}
+              isFullAdmin={isFullAdmin}
             />
 
-            {activeAdminTab === 'orders' && (
+            {(activeAdminTab === 'orders' || !isFullAdmin) && (
               <OrdersTab
                 searchQuery={searchQuery}
                 setSearchQuery={setSearchQuery}
@@ -139,10 +141,11 @@ export default function App() {
                 filteredOrders={filteredOrders}
                 handleUpdateOrderStatus={handleUpdateOrderStatus}
                 handleDeleteOrder={handleDeleteOrder}
+                canDelete={isFullAdmin}
               />
             )}
 
-            {activeAdminTab === 'inventory' && (
+            {isFullAdmin && activeAdminTab === 'inventory' && (
               <InventoryTab
                 allProducts={allProducts}
                 handleUpdateStock={handleUpdateStock}
@@ -150,7 +153,7 @@ export default function App() {
               />
             )}
 
-            {activeAdminTab === 'catalog' && (
+            {isFullAdmin && activeAdminTab === 'catalog' && (
               <CatalogTab
                 allProducts={allProducts}
                 addProduct={addProduct}

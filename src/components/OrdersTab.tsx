@@ -13,10 +13,11 @@ interface OrdersTabProps {
   setPrintOrdersModal: (open: boolean) => void;
   filteredOrders: Order[];
   handleUpdateOrderStatus: (order: Order, newStatus: string) => void;
+  canDelete: boolean;
   handleDeleteOrder: (order: Order, restoreStock: boolean) => Promise<void>;
 }
 
-export default function OrdersTab({ searchQuery, setSearchQuery, roleFilter, setRoleFilter, statusFilter, setStatusFilter, setPrintOrdersModal, filteredOrders, handleUpdateOrderStatus, handleDeleteOrder }: OrdersTabProps) {
+export default function OrdersTab({ searchQuery, setSearchQuery, roleFilter, setRoleFilter, statusFilter, setStatusFilter, setPrintOrdersModal, filteredOrders, handleUpdateOrderStatus, handleDeleteOrder, canDelete }: OrdersTabProps) {
   const [deletingCode, setDeletingCode] = useState<string | null>(null);
   const [message, setMessage] = useState<{ type: 'ok' | 'error'; text: string } | null>(null);
 
@@ -228,15 +229,17 @@ export default function OrdersTab({ searchQuery, setSearchQuery, roleFilter, set
                       <option value="Annullato">❌ Annullato</option>
                     </select>
 
-                    <button
-                      onClick={() => handleDelete(order)}
-                      disabled={deletingCode === order.orderCode}
-                      aria-label={`Elimina ordine ${order.orderCode}`}
-                      title="Elimina ordine"
-                      className="p-2 rounded-xl border border-red-200 bg-white text-red-600 hover:bg-red-50 disabled:opacity-50 shrink-0"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                    {canDelete && (
+                      <button
+                        onClick={() => handleDelete(order)}
+                        disabled={deletingCode === order.orderCode}
+                        aria-label={`Elimina ordine ${order.orderCode}`}
+                        title="Elimina ordine"
+                        className="p-2 rounded-xl border border-red-200 bg-white text-red-600 hover:bg-red-50 disabled:opacity-50 shrink-0"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    )}
                   </div>
 
                 </div>

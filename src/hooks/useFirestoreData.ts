@@ -10,7 +10,7 @@ import type { Order, Product } from '../types';
  * - `allProducts`: tutto il catalogo su Firestore, per la sezione Catalogo dell'admin
  * Gli ordini (dati personali) vengono letti solo dagli admin.
  */
-export function useFirestoreData(isAdmin: boolean) {
+export function useFirestoreData(isAdmin: boolean, isFullAdmin: boolean) {
   const [products, setProducts] = useState<Product[]>(INITIAL_PRODUCTS);
   const [allProducts, setAllProducts] = useState<Product[]>(INITIAL_PRODUCTS);
   const [orders, setOrders] = useState<Order[]>([]);
@@ -32,11 +32,11 @@ export function useFirestoreData(isAdmin: boolean) {
         setProducts(IS_TEST_MODE && testProduct ? [testProduct, ...visible] : visible);
 
         // Un admin in modalità test crea il prodotto di prova se manca
-        if (IS_TEST_MODE && isAdmin && !testProduct) {
+        if (IS_TEST_MODE && isFullAdmin && !testProduct) {
           setDoc(doc(productsRef, TEST_PRODUCT_ID), TEST_PRODUCT)
             .catch(err => console.warn("Test product create error:", err));
         }
-      } else if (isAdmin) {
+      } else if (isFullAdmin) {
         // Catalogo vuoto: solo un admin può crearlo (le regole lo impediscono agli altri)
         INITIAL_PRODUCTS.forEach(p => {
           setDoc(doc(productsRef, p.id), { ...p, active: true })
@@ -46,7 +46,7 @@ export function useFirestoreData(isAdmin: boolean) {
     }, (err) => console.warn("Products sync error:", err));
 
     return () => unsubProducts();
-  }, [isAdmin]);
+  }, [isFullAdmin]);
 
   // Ordini: solo per admin
   useEffect(() => {

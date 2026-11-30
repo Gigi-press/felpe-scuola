@@ -14,15 +14,21 @@ import type { View } from '../types';
 // Token iniziale iniettato dall'ambiente (se presente)
 declare const __initial_auth_token: string | undefined;
 
-/** Un utente è admin solo se esiste il documento /admins/{uid} (vedi firestore.rules). */
-async function checkIsAdmin(u: User | null): Promise<boolean> {
-  if (!u || u.isAnonymous || !db) return false;
+export type AdminRole = 'completo' | 'ordini';
+
+/**
+ * Un utente è admin solo se esiste il documento /admins/{uid} (vedi firestore.rules).
+ * Restituisce il suo ruolo, oppure null se non è admin.
+ */
+async function getAdminRole(u: User | null): Promise<AdminRole | null> {
+  if (!u || u.isAnonymous || !db) return null;
   try {
     const snap = await getDoc(doc(db, 'admins', u.uid));
-    return snap.exists();
+    if (!snap.exists()) return null;
+    return (snap.data().ruolo ?? 'completo') === 'completo' ? 'completo' : 'ordini';
   } catch (err) {
     console.warn("Admin check error:", err);
-    return false;
+    return null;
   }
 }
 
@@ -32,7 +38,8 @@ async function checkIsAdmin(u: User | null): Promise<boolean> {
  * e riportarlo al negozio dopo il logout.
  */
 export function useAdminAuth(setCurrentView: (view: View) => void) {
-  const [isAdminAuthenticated, setIsAdminAuthenticated] = useState(false);
+  const [adminRole, setAdminRole] = useState<AdminRole | null>(null);
+  const isAdminAuthenticated = adminRole !== null;
   const [isAdminPasswordModalOpen, setIsAdminPasswordModalOpen] = useState(false);
   const [adminEmailInput, setAdminEmailInput] = useState('');
   const [adminPasswordInput, setAdminPasswordInput] = useState('');
@@ -62,12 +69,13 @@ export function useAdminAuth(setCurrentView: (view: View) => void) {
 
     try {
       const cred = await signInWithEmailAndPassword(auth, adminEmailInput, adminPasswordInput);
-      if (!(await checkIsAdmin(cred.user))) {
+      const loggedRole = await getAdminRole(cred.user);
+      if (!loggedRole) {
         await signOut(auth);
         setAdminPasswordError('Questo account non è autorizzato come admin.');
         return;
       }
-      setIsAdminAuthenticated(true);
+      setAdminRole(loggedRole);
       setIsAdminPasswordModalOpen(false);
       setCurrentView('admin');
       setAdminPasswordInput('');
@@ -81,7 +89,7 @@ export function useAdminAuth(setCurrentView: (view: View) => void) {
 
   const handleAdminLogout = async () => {
     if (auth) await signOut(auth);
-    setIsAdminAuthenticated(false);
+    setAdminRole(null);
     setCurrentView('shop');
   };
 
@@ -96,7 +104,7 @@ export function useAdminAuth(setCurrentView: (view: View) => void) {
 
     const unsubscribe = onAuthStateChanged(auth, async (currentUser: User | null) => {
       setUser(currentUser);
-      setIsAdminAuthenticated(await checkIsAdmin(currentUser));
+      setAdminRole(await getAdminRole(currentUser));
     });
 
     return () => unsubscribe();
@@ -105,6 +113,7 @@ export function useAdminAuth(setCurrentView: (view: View) => void) {
   return {
     user,
     isAdminAuthenticated,
+    isFullAdmin: adminRole === 'completo',
     isAdminPasswordModalOpen,
     setIsAdminPasswordModalOpen,
     adminEmailInput,
