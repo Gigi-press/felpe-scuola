@@ -1,4 +1,4 @@
-import type { Product } from './types';
+import type { OrderItem, Product } from './types';
 
 export const ALL_SIZES = ['XS', 'S', 'M', 'L', 'XL', '2XL', '3XL'];
 
@@ -25,6 +25,14 @@ export function isSchoolEmail(email: string): boolean {
 }
 export function isValidEmail(email: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim());
+}
+
+/**
+ * Nome da mostrare per un capo di un ordine: quello attuale del prodotto nel catalogo
+ * (così dopo una rinomina, es. Stile G → Stile A, anche gli ordini vecchi usano il nome nuovo).
+ */
+export function itemDisplayName(item: OrderItem, catalog: Product[]): string {
+  return catalog.find(p => p.id === item.productId)?.name ?? item.productName;
 }
 
 /** 20 → "€20,00" */
@@ -58,61 +66,32 @@ export const TEST_PRODUCT: Product = {
 export const UNIVERSAL_TAGLINE = "Felpa ufficiale d'istituto unisex con cappuccio e tasca a marsupio";
 export const UNIVERSAL_DESCRIPTION = "Felpa unisex in cotone morbido e resistente con cappuccio e tasca frontale a marsupio. Design esclusivo caratterizzato dallo stemma ufficiale Divini sul petto e dall'iconica maxi-grafica verticale \"DIVINI\" stampata sulla schiena. Vestibilità comoda, ideale sia per la scuola che per il tempo libero.";
 
-// Catalogo 5 Nuovi Stili Attivi (Da Stile G a Stile K) - Prezzo 20€ (scontato da 25€)
-export const INITIAL_PRODUCTS: Product[] = [
-  {
-    id: 'hoodie-g',
-    name: 'Felpa Stile G',
-    tagline: UNIVERSAL_TAGLINE,
-    description: UNIVERSAL_DESCRIPTION,
-    originalPrice: 25.00,
-    price: 20.00,
-    badge: 'Stile G',
-    image: '/stile-g.jpg',
-    stock: { XS: 10, S: 20, M: 30, L: 20, XL: 10, '2XL': 10, '3XL': 10 }
-  },
-  {
-    id: 'hoodie-h',
-    name: 'Felpa Stile H',
-    tagline: UNIVERSAL_TAGLINE,
-    description: UNIVERSAL_DESCRIPTION,
-    originalPrice: 25.00,
-    price: 20.00,
-    badge: 'Stile H',
-    image: '/stile-h.jpg',
-    stock: { XS: 10, S: 20, M: 30, L: 20, XL: 10, '2XL': 10, '3XL': 10 }
-  },
-  {
-    id: 'hoodie-i',
-    name: 'Felpa Stile I',
-    tagline: UNIVERSAL_TAGLINE,
-    description: UNIVERSAL_DESCRIPTION,
-    originalPrice: 25.00,
-    price: 20.00,
-    badge: 'Stile I',
-    image: '/stile-i.jpg',
-    stock: { XS: 10, S: 20, M: 30, L: 20, XL: 10, '2XL': 10, '3XL': 10 }
-  },
-  {
-    id: 'hoodie-j',
-    name: 'Felpa Stile J',
-    tagline: UNIVERSAL_TAGLINE,
-    description: UNIVERSAL_DESCRIPTION,
-    originalPrice: 25.00,
-    price: 20.00,
-    badge: 'Stile J',
-    image: '/stile-j.jpg',
-    stock: { XS: 10, S: 20, M: 30, L: 20, XL: 10, '2XL': 10, '3XL': 10 }
-  },
-  {
-    id: 'hoodie-k',
-    name: 'Felpa Stile K',
-    tagline: UNIVERSAL_TAGLINE,
-    description: UNIVERSAL_DESCRIPTION,
-    originalPrice: 25.00,
-    price: 20.00,
-    badge: 'Stile K',
-    image: '/stile-k.jpg',
-    stock: { XS: 10, S: 20, M: 30, L: 20, XL: 10, '2XL': 10, '3XL': 10 }
-  }
-];
+/**
+ * Stili in vendita. Le foto (e gli ID su Firestore) sono ancora stile-g … stile-k,
+ * ma per i clienti e i rappresentanti si chiamano Stile A … E.
+ */
+export const STYLE_LEGEND = [
+  { letter: 'A', code: 'BR', id: 'hoodie-g', oldLetter: 'G', hoodie: 'Bianca', text: 'Rosa', hoodieColor: '#ffffff', textColor: '#f472b6' },
+  { letter: 'B', code: 'BC', id: 'hoodie-h', oldLetter: 'H', hoodie: 'Blu', text: 'Celeste', hoodieColor: '#1d4ed8', textColor: '#38bdf8' },
+  { letter: 'C', code: 'RR', id: 'hoodie-i', oldLetter: 'I', hoodie: 'Rosa', text: 'Rosa', hoodieColor: '#f9a8d4', textColor: '#c026d3' },
+  { letter: 'D', code: 'BG', id: 'hoodie-j', oldLetter: 'J', hoodie: 'Bianca', text: 'Grigia', hoodieColor: '#ffffff', textColor: '#94a3b8' },
+  { letter: 'E', code: 'BA', id: 'hoodie-k', oldLetter: 'K', hoodie: 'Blu', text: 'Arancione', hoodieColor: '#1d4ed8', textColor: '#f97316' },
+] as const;
+
+/** Promemoria colori di un prodotto (solo per gli stili A–E in vendita, altrimenti undefined). */
+export function styleInfo(productId: string) {
+  return STYLE_LEGEND.find(s => s.id === productId);
+}
+
+// Catalogo 5 Stili Attivi (Stile A–E, foto stile-g … stile-k) - Prezzo 20€ (scontato da 25€)
+export const INITIAL_PRODUCTS: Product[] = STYLE_LEGEND.map(s => ({
+  id: s.id,
+  name: `Felpa Stile ${s.letter}`,
+  tagline: UNIVERSAL_TAGLINE,
+  description: UNIVERSAL_DESCRIPTION,
+  originalPrice: 25.00,
+  price: 20.00,
+  badge: `Stile ${s.letter}`,
+  image: `/stile-${s.oldLetter.toLowerCase()}.jpg`,
+  stock: { XS: 10, S: 20, M: 30, L: 20, XL: 10, '2XL': 10, '3XL': 10 }
+}));

@@ -1,7 +1,11 @@
 import { useState } from 'react';
-import { Search, Printer, Package, GraduationCap, BookOpen, Building2, School, Mail, Phone, UserRound, Trash2 } from 'lucide-react';
+import { Search, Printer, Package, GraduationCap, BookOpen, Building2, School, Mail, Phone, UserRound, Trash2, Pencil } from 'lucide-react';
 import { useConfirm } from './ConfirmDialog';
-import type { Order } from '../types';
+import EditOrderModal from './EditOrderModal';
+import StyleTag from './StyleTag';
+import { itemDisplayName } from '../constants';
+import type { OrderEdit } from '../hooks/useAdminData';
+import type { Order, Product } from '../types';
 
 interface OrdersTabProps {
   searchQuery: string;
@@ -15,17 +19,21 @@ interface OrdersTabProps {
   handleUpdateOrderStatus: (order: Order, newStatus: string) => void;
   canDelete: boolean;
   handleDeleteOrder: (order: Order, restoreStock: boolean) => Promise<void>;
+  /** Modifica cliente/capi (solo admin completi, come l'eliminazione) */
+  handleEditOrder: (order: Order, changes: OrderEdit, updateStock: boolean) => Promise<void>;
+  allProducts: Product[];
 }
 
-export default function OrdersTab({ searchQuery, setSearchQuery, roleFilter, setRoleFilter, statusFilter, setStatusFilter, setPrintOrdersModal, filteredOrders, handleUpdateOrderStatus, handleDeleteOrder, canDelete }: OrdersTabProps) {
+export default function OrdersTab({ searchQuery, setSearchQuery, roleFilter, setRoleFilter, statusFilter, setStatusFilter, setPrintOrdersModal, filteredOrders, handleUpdateOrderStatus, handleDeleteOrder, handleEditOrder, allProducts, canDelete }: OrdersTabProps) {
   const [deletingCode, setDeletingCode] = useState<string | null>(null);
+  const [editingOrder, setEditingOrder] = useState<Order | null>(null);
   const [message, setMessage] = useState<{ type: 'ok' | 'error'; text: string } | null>(null);
 
   const [confirmDialog, ask] = useConfirm();
 
   const handleDelete = async (order: Order) => {
     const who = `${order.customer.firstName} ${order.customer.lastName}`.trim();
-    const pieces = order.items.map(i => `${i.quantity}x ${i.productName} (${i.size})`).join(', ');
+    const pieces = order.items.map(i => `${i.quantity}x ${itemDisplayName(i, allProducts)} (${i.size})`).join(', ');
     // Se i pezzi non sono stati consegnati e l'ordine non era già annullato, si possono rimettere in magazzino
     const canRestore = order.status !== 'Annullato' && order.status !== 'Consegnato e Incassato';
 
@@ -68,6 +76,16 @@ export default function OrdersTab({ searchQuery, setSearchQuery, roleFilter, set
   return (
     <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6">
       {confirmDialog}
+
+      {editingOrder && (
+        <EditOrderModal
+          order={editingOrder}
+          allProducts={allProducts}
+          onSave={handleEditOrder}
+          onClose={() => setEditingOrder(null)}
+          onSaved={text => setMessage({ type: 'ok', text })}
+        />
+      )}
 
       {message && (
         <div
@@ -231,6 +249,17 @@ export default function OrdersTab({ searchQuery, setSearchQuery, roleFilter, set
 
                     {canDelete && (
                       <button
+                        onClick={() => { setMessage(null); setEditingOrder(order); }}
+                        aria-label={`Modifica ordine ${order.orderCode}`}
+                        title="Modifica ordine"
+                        className="p-2 rounded-xl border border-blue-200 bg-white text-blue-900 hover:bg-blue-50 shrink-0"
+                      >
+                        <Pencil className="w-4 h-4" />
+                      </button>
+                    )}
+
+                    {canDelete && (
+                      <button
                         onClick={() => handleDelete(order)}
                         disabled={deletingCode === order.orderCode}
                         aria-label={`Elimina ordine ${order.orderCode}`}
@@ -248,7 +277,8 @@ export default function OrdersTab({ searchQuery, setSearchQuery, roleFilter, set
                   <div className="flex flex-wrap gap-1.5">
                     {order.items.map((item, idx) => (
                       <span key={idx} className="bg-slate-100 text-slate-800 px-2 py-0.5 rounded-lg border border-slate-200 text-[11px] font-medium">
-                        <strong>{item.quantity}x</strong> {item.productName} <span className="text-blue-900 font-bold">({item.size})</span>
+                        <strong>{item.quantity}x</strong> {itemDisplayName(item, allProducts)} <span className="text-blue-900 font-bold">({item.size})</span>{' '}
+                        <StyleTag productId={item.productId} />
                       </span>
                     ))}
                   </div>

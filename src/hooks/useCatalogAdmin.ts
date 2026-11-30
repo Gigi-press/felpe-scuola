@@ -1,8 +1,11 @@
 import type React from 'react';
-import { deleteDoc, doc, setDoc, updateDoc } from 'firebase/firestore';
+import { deleteDoc, doc, setDoc, updateDoc, writeBatch } from 'firebase/firestore';
 import { db } from '../firebase';
-import { ALL_SIZES, isProductActive } from '../constants';
+import { ALL_SIZES, STYLE_LEGEND, isProductActive } from '../constants';
 import type { Product } from '../types';
+
+/** Dati modificabili di un prodotto (tutto tranne ID e scorte). */
+export type ProductDetailsInput = Omit<NewProductInput, 'stock'>;
 
 export interface NewProductInput {
   name: string;
@@ -91,6 +94,55 @@ export function useCatalogAdmin(
     }
   };
 
+  /** Modifica i dati di un prodotto esistente (le scorte si cambiano dalla sezione Scorte). */
+  const updateProduct = async (product: Product, input: ProductDetailsInput) => {
+    if (!input.name.trim()) throw new Error('Nome mancante');
+    if (!(input.price > 0)) throw new Error('Prezzo non valido');
+    const changes = {
+      name: input.name.trim(),
+      badge: input.badge.trim(),
+      tagline: input.tagline.trim(),
+      description: input.description.trim(),
+      price: input.price,
+      // Il prezzo pieno non può essere più basso di quello scontato
+      originalPrice: input.originalPrice > input.price ? input.originalPrice : input.price,
+      image: input.image.trim(),
+      active: input.active,
+    };
+    if (db) {
+      await updateDoc(doc(db, 'products', product.id), changes);
+    } else {
+      applyLocally(allProducts.map(p => p.id === product.id ? { ...p, ...changes } : p));
+    }
+  };
+
+  /** Prodotti G–K che hanno ancora il vecchio nome (servono per il pulsante "Rinomina"). */
+  const productsToRename = STYLE_LEGEND
+    .map(s => ({ style: s, product: allProducts.find(p => p.id === s.id) }))
+    .filter(({ style, product }) =>
+      product && (product.name !== `Felpa Stile ${style.letter}` || product.badge !== `Stile ${style.letter}`));
+
+  /** Rinomina gli stili G–K in A–E (nome e etichetta), tutto insieme. */
+  const renameStylesToAE = async () => {
+    const changes = productsToRename.map(({ style, product }) => ({
+      id: product!.id,
+      name: `Felpa Stile ${style.letter}`,
+      badge: `Stile ${style.letter}`,
+    }));
+    if (changes.length === 0) return 0;
+    if (db) {
+      const batch = writeBatch(db);
+      changes.forEach(c => batch.update(doc(db, 'products', c.id), { name: c.name, badge: c.badge }));
+      await batch.commit();
+    } else {
+      applyLocally(allProducts.map(p => {
+        const c = changes.find(x => x.id === p.id);
+        return c ? { ...p, name: c.name, badge: c.badge } : p;
+      }));
+    }
+    return changes.length;
+  };
+
   const deleteProduct = async (product: Product) => {
     if (db) {
       await deleteDoc(doc(db, 'products', product.id));
@@ -99,5 +151,8 @@ export function useCatalogAdmin(
     }
   };
 
-  return { addProduct, setProductActive, updateProductPrice, deleteProduct };
+  return {
+    addProduct, setProductActive, updateProductPrice, updateProduct, deleteProduct,
+    productsToRename: productsToRename.map(x => x.product!), renameStylesToAE,
+  };
 }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { collection, doc, onSnapshot, setDoc } from 'firebase/firestore';
-import { db } from '../firebase';
+import { DEMO_MODE, db } from '../firebase';
+import { DEMO_ORDERS, DEMO_PRODUCTS } from '../demoData';
 import { INITIAL_PRODUCTS, IS_TEST_MODE, TEST_PRODUCT, TEST_PRODUCT_ID, isProductActive } from '../constants';
 import type { Order, Product } from '../types';
 
@@ -11,9 +12,10 @@ import type { Order, Product } from '../types';
  * Gli ordini (dati personali) vengono letti solo dagli admin.
  */
 export function useFirestoreData(isAdmin: boolean, isFullAdmin: boolean) {
-  const [products, setProducts] = useState<Product[]>(INITIAL_PRODUCTS);
-  const [allProducts, setAllProducts] = useState<Product[]>(INITIAL_PRODUCTS);
-  const [orders, setOrders] = useState<Order[]>([]);
+  const initial = DEMO_MODE ? DEMO_PRODUCTS : INITIAL_PRODUCTS;
+  const [products, setProducts] = useState<Product[]>(() => initial.filter(isProductActive));
+  const [allProducts, setAllProducts] = useState<Product[]>(initial);
+  const [orders, setOrders] = useState<Order[]>(DEMO_MODE ? DEMO_ORDERS : []);
 
   // Prodotti
   useEffect(() => {

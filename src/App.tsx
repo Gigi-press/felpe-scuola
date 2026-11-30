@@ -20,6 +20,7 @@ import ConfirmationModal from './components/ConfirmationModal';
 import PrintOrdersModal from './components/PrintOrdersModal';
 import Footer from './components/Footer';
 import { IS_TEST_MODE, TEST_PRODUCT_ID } from './constants';
+import { DEMO_MODE } from './firebase';
 import type { AdminTab, Product, View } from './types';
 
 export default function App() {
@@ -56,7 +57,10 @@ export default function App() {
   const { products, setProducts, allProducts, setAllProducts, orders, setOrders } = useFirestoreData(isAdminAuthenticated, isFullAdmin);
 
   // Catalogo (aggiungi / nascondi / elimina prodotti)
-  const { addProduct, setProductActive, updateProductPrice, deleteProduct } = useCatalogAdmin(allProducts, setAllProducts, setProducts);
+  const {
+    addProduct, setProductActive, updateProductPrice, updateProduct, deleteProduct,
+    productsToRename, renameStylesToAE,
+  } = useCatalogAdmin(allProducts, setAllProducts, setProducts);
 
   // Carrello
   const {
@@ -83,6 +87,7 @@ export default function App() {
     filteredOrders,
     handleUpdateOrderStatus,
     handleDeleteOrder,
+    handleEditOrder,
     handleUpdateStock,
   } = useAdminData(orders, allProducts, setOrders, setAllProducts, setProducts);
 
@@ -98,6 +103,12 @@ export default function App() {
         setIsCartOpen={setIsCartOpen}
         cartCount={cartCount}
       />
+
+      {DEMO_MODE && (
+        <div role="status" className="bg-fuchsia-200 text-fuchsia-950 text-xs sm:text-sm font-bold text-center px-4 py-2 border-b border-fuchsia-400">
+          🧪 DEMO LOCALE — dati di esempio, niente viene salvato sul sito vero. Il pannello admin si apre senza password.
+        </div>
+      )}
 
       {IS_TEST_MODE && (
         <div role="status" className="bg-yellow-300 text-yellow-950 text-xs sm:text-sm font-bold text-center px-4 py-2 border-b border-yellow-500">
@@ -141,6 +152,8 @@ export default function App() {
                 filteredOrders={filteredOrders}
                 handleUpdateOrderStatus={handleUpdateOrderStatus}
                 handleDeleteOrder={handleDeleteOrder}
+                handleEditOrder={handleEditOrder}
+                allProducts={allProducts}
                 canDelete={isFullAdmin}
               />
             )}
@@ -157,8 +170,11 @@ export default function App() {
               <CatalogTab
                 allProducts={allProducts}
                 addProduct={addProduct}
+                updateProduct={updateProduct}
                 setProductActive={setProductActive}
                 deleteProduct={deleteProduct}
+                productsToRename={productsToRename}
+                renameStylesToAE={renameStylesToAE}
               />
             )}
           </div>
@@ -228,6 +244,7 @@ export default function App() {
         <PrintOrdersModal
           setPrintOrdersModal={setPrintOrdersModal}
           filteredOrders={filteredOrders}
+          allProducts={allProducts}
         />
       )}
 

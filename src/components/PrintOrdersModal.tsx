@@ -1,12 +1,20 @@
 import { X, Printer } from 'lucide-react';
-import type { Order } from '../types';
+import { itemDisplayName, styleInfo } from '../constants';
+
+/** " [BR: felpa Bianca, scritta Rosa]" per gli stili A–E, altrimenti niente */
+function styleText(productId: string): string {
+  const s = styleInfo(productId);
+  return s ? ` [${s.code}: felpa ${s.hoodie}, scritta ${s.text}]` : '';
+}
+import type { Order, Product } from '../types';
 
 interface PrintOrdersModalProps {
   setPrintOrdersModal: (open: boolean) => void;
   filteredOrders: Order[];
+  allProducts: Product[];
 }
 
-export default function PrintOrdersModal({ setPrintOrdersModal, filteredOrders }: PrintOrdersModalProps) {
+export default function PrintOrdersModal({ setPrintOrdersModal, filteredOrders, allProducts }: PrintOrdersModalProps) {
   return (
     <div className="fixed inset-0 z-50 bg-blue-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
       <div className="bg-white rounded-2xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl my-auto relative max-h-[90vh] overflow-y-auto">
@@ -42,7 +50,7 @@ export default function PrintOrdersModal({ setPrintOrdersModal, filteredOrders }
                 {' '}| Contatto: {[o.customer.email, o.customer.phone].filter(Boolean).join(' • ')}
               </div>
               <div className="text-slate-500">
-                📦 Capi: {o.items.map(i => `${i.quantity}x ${i.productName} (${i.size})`).join(', ')}
+                📦 Capi: {o.items.map(i => `${i.quantity}x ${itemDisplayName(i, allProducts)} (${i.size})${styleText(i.productId)}`).join(', ')}
               </div>
             </div>
           ))}

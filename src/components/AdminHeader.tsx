@@ -1,5 +1,6 @@
 import { ShieldCheck, Package, SlidersHorizontal, LogOut, LayoutGrid } from 'lucide-react';
 import { auth } from '../firebase';
+import StyleLegend from './StyleLegend';
 import { BUILD_INFO, GITHUB_COMMIT_URL, formatBuildDate } from '../buildInfo';
 import type { AdminStats, AdminTab, Order } from '../types';
 
@@ -123,6 +124,8 @@ export default function AdminHeader({ activeAdminTab, setActiveAdminTab, orders,
         </div>
 
       </div>
+
+      <StyleLegend />
     </div>
   );
 }

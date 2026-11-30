@@ -8,7 +8,7 @@ import {
 } from 'firebase/auth';
 import type { User } from 'firebase/auth';
 import { doc, getDoc } from 'firebase/firestore';
-import { auth, db } from '../firebase';
+import { DEMO_MODE, auth, db } from '../firebase';
 import type { View } from '../types';
 
 // Token iniziale iniettato dall'ambiente (se presente)
@@ -49,7 +49,11 @@ export function useAdminAuth(setCurrentView: (view: View) => void) {
   const [user, setUser] = useState<User | null>(null);
 
   const handleOpenAdmin = () => {
-    if (isAdminAuthenticated) {
+    if (DEMO_MODE) {
+      // Demo locale: admin completo senza password (niente Firebase)
+      setAdminRole('completo');
+      setCurrentView('admin');
+    } else if (isAdminAuthenticated) {
       setCurrentView('admin');
     } else {
       setAdminPasswordError('');

@@ -2,7 +2,16 @@ import { useMemo, useState } from 'react';
 import type React from 'react';
 import { doc, runTransaction, updateDoc } from 'firebase/firestore';
 import { db } from '../firebase';
-import type { AdminStats, Order, Product } from '../types';
+import type { AdminStats, Order, OrderItem, Product } from '../types';
+
+/** Campi di un ordine che l'admin può modificare. */
+export interface OrderEdit {
+  customer: Order['customer'];
+  items: OrderItem[];
+}
+
+/** Errore con messaggio da mostrare all'admin. */
+export class OrderEditError extends Error {}
 
 /** Filtri, statistiche e azioni del pannello admin (ordini e scorte). */
 export function useAdminData(
@@ -57,6 +66,68 @@ export function useAdminData(
     }
     // Toglie subito l'ordine dalla lista (l'aggiornamento da Firebase può arrivare qualche secondo dopo)
     setOrders(prev => prev.filter(o => (order.id ? o.id !== order.id : o.orderCode !== order.orderCode)));
+  };
+
+  /**
+   * Modifica dati del cliente e capi di un ordine. Con `updateStock` la differenza di pezzi
+   * viene tolta/rimessa in magazzino (ordine e scorte insieme: o tutto o niente).
+   */
+  const handleEditOrder = async (order: Order, changes: OrderEdit, updateStock: boolean) => {
+    const totalAmount = Math.round(changes.items.reduce((s, i) => s + i.price * i.quantity, 0) * 100) / 100;
+    const updated = { customer: changes.customer, items: changes.items, totalAmount };
+
+    // Differenza di pezzi per prodotto e taglia (positivo = servono più pezzi dal magazzino)
+    const diff: Record<string, Record<string, number>> = {};
+    const add = (items: OrderItem[], sign: number) => items.forEach(it => {
+      diff[it.productId] = diff[it.productId] || {};
+      diff[it.productId][it.size] = (diff[it.productId][it.size] || 0) + sign * it.quantity;
+    });
+    add(changes.items, 1);
+    add(order.items, -1);
+    // Solo i prodotti con almeno una taglia cambiata
+    const touched = updateStock
+      ? Object.keys(diff).filter(id => Object.values(diff[id]).some(n => n !== 0))
+      : [];
+
+    /** Applica la differenza alle scorte di un prodotto; errore se non bastano i pezzi. */
+    const applyDiff = (p: Product): Record<string, number> => {
+      const stock = { ...(p.stock || {}) };
+      for (const [size, n] of Object.entries(diff[p.id])) {
+        if (n === 0) continue;
+        const left = (stock[size] || 0) - n;
+        if (left < 0) {
+          throw new OrderEditError(`${p.name} taglia ${size}: in magazzino ne restano solo ${stock[size] || 0}.`);
+        }
+        stock[size] = left;
+      }
+      return stock;
+    };
+
+    if (db && order.id) {
+      await runTransaction(db, async (tx) => {
+        const refs = touched.map(id => doc(db, 'products', id));
+        const snaps = await Promise.all(refs.map(r => tx.get(r)));
+        const newStocks = snaps.map((snap, i) => {
+          if (!snap.exists()) {
+            // Prodotto eliminato: si può togliere dall'ordine, ma non aggiungerne pezzi
+            if (Object.values(diff[touched[i]]).some(n => n > 0)) {
+              throw new OrderEditError('Uno dei prodotti scelti non esiste più nel catalogo.');
+            }
+            return null;
+          }
+          return applyDiff({ ...(snap.data() as Product), id: touched[i] });
+        });
+        newStocks.forEach((stock, i) => { if (stock) tx.update(refs[i], { stock }); });
+        tx.update(doc(db, 'orders', order.id!), updated);
+      });
+    } else {
+      // Modalità demo/offline: solo in memoria
+      const patched = allProducts.map(p => (touched.includes(p.id) ? { ...p, stock: applyDiff(p) } : p));
+      setAllProducts(patched);
+      setProducts(prev => prev.map(p => patched.find(x => x.id === p.id) ?? p));
+    }
+    // Aggiornamento immediato a schermo (poi arriva la conferma da Firestore)
+    setOrders(prev => prev.map(o => (order.id ? o.id === order.id : o.orderCode === order.orderCode) ? { ...o, ...updated } : o));
   };
 
   const handleUpdateStock = async (productId: string, size: string, newQty: number | string) => {
@@ -116,6 +187,7 @@ export function useAdminData(
     filteredOrders,
     handleUpdateOrderStatus,
     handleDeleteOrder,
+    handleEditOrder,
     handleUpdateStock,
   };
 }
