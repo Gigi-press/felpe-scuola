@@ -149,8 +149,9 @@ export function useAdminData(
   // Admin Analytics Computation
   const adminStats: AdminStats = useMemo(() => {
     const totalOrdersCount = orders.length;
+    // "Incassato da preparare": i soldi sono già stati presi, la felpa va ancora preparata
     const collectedCash = orders
-      .filter(o => o.status === 'Consegnato e Incassato')
+      .filter(o => o.status === 'Consegnato e Incassato' || o.status === 'Incassato da preparare')
       .reduce((acc, o) => acc + o.totalAmount, 0);
     const pendingCash = orders
       .filter(o => o.status === 'In attesa' || o.status === 'Pronto per consegna')

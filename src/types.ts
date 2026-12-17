@@ -2,6 +2,7 @@ export type Role = 'studente' | 'docente' | 'ata' | 'esterno';
 
 export type OrderStatus =
   | 'In attesa'
+  | 'Incassato da preparare'
   | 'Pronto per consegna'
   | 'Consegnato e Incassato'
   | 'Annullato';

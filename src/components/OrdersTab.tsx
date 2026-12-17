@@ -138,6 +138,7 @@ export default function OrdersTab({ searchQuery, setSearchQuery, roleFilter, set
           >
             <option value="all">Tutti gli Stati</option>
             <option value="In attesa">In attesa</option>
+            <option value="Incassato da preparare">Incassato da preparare</option>
             <option value="Pronto per consegna">Pronto per consegna</option>
             <option value="Consegnato e Incassato">Consegnato e Incassato</option>
             <option value="Annullato">Annullato</option>
@@ -178,7 +179,8 @@ export default function OrdersTab({ searchQuery, setSearchQuery, roleFilter, set
             }
 
             let statusBadge = "bg-yellow-100 text-yellow-800 border-yellow-300";
-            if (order.status === 'Pronto per consegna') statusBadge = "bg-blue-100 text-blue-800 border-blue-300";
+            if (order.status === 'Incassato da preparare') statusBadge = "bg-purple-100 text-purple-800 border-purple-300";
+            else if (order.status === 'Pronto per consegna') statusBadge = "bg-blue-100 text-blue-800 border-blue-300";
             else if (order.status === 'Consegnato e Incassato') statusBadge = "bg-emerald-100 text-emerald-800 border-emerald-300";
             else if (order.status === 'Annullato') statusBadge = "bg-red-100 text-red-800 border-red-300";
 
@@ -242,6 +244,7 @@ export default function OrdersTab({ searchQuery, setSearchQuery, roleFilter, set
                       className={`text-xs font-bold rounded-xl px-2.5 py-1.5 border shadow-sm focus:outline-none ${statusBadge}`}
                     >
                       <option value="In attesa">⏳ In attesa</option>
+                      <option value="Incassato da preparare">💰 Incassato da preparare</option>
                       <option value="Pronto per consegna">📦 Pronto per consegna</option>
                       <option value="Consegnato e Incassato">✅ Consegnato e Incassato</option>
                       <option value="Annullato">❌ Annullato</option>

@@ -29,7 +29,7 @@ service cloud.firestore {
 
     function isValidStatusChange() {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
-        && request.resource.data.status in ['In attesa', 'Pronto per consegna', 'Consegnato e Incassato', 'Annullato'];
+        && request.resource.data.status in ['In attesa', 'Incassato da preparare', 'Pronto per consegna', 'Consegnato e Incassato', 'Annullato'];
     }
 
     // Ogni taglia può solo restare uguale o diminuire, mai sotto zero.

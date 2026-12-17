@@ -108,7 +108,7 @@ export default function AdminHeader({ activeAdminTab, setActiveAdminTab, orders,
         <div className="bg-blue-900/80 p-3 sm:p-4 rounded-xl border border-blue-800">
           <div className="text-blue-300 text-[11px] sm:text-xs font-medium">Contanti Incassati</div>
           <div className="text-xl sm:text-2xl font-black text-emerald-400 mt-1">€{adminStats.collectedCash.toFixed(2)}</div>
-          <div className="text-[9px] sm:text-[10px] text-emerald-300 mt-0.5">ordini consegnati</div>
+          <div className="text-[9px] sm:text-[10px] text-emerald-300 mt-0.5">consegnati o già pagati</div>
         </div>
 
         <div className="bg-blue-900/80 p-3 sm:p-4 rounded-xl border border-blue-800">
